@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CodeMorph — Final Cinematic Galaxy</title>
+
+<style>
+*{box-sizing:border-box}
+
+html,body{
+    margin:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:#000;
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+canvas{
+    display:block;
+    cursor:grab;
+}
+
+canvas:active{cursor:grabbing}
+
+#ui{
+    position:fixed;
+    top:45px;
+    left:45px;
+    width:1100px;
+    padding:55px 65px;
+    border:2px solid rgba(255,255,255,.17);
+    border-radius:36px;
+    background:rgba(4,6,12,.78);
+    backdrop-filter:blur(30px);
+    -webkit-backdrop-filter:blur(30px);
+    color:white;
+    z-index:100;
+    user-select:none;
+    box-shadow:0 25px 100px rgba(0,0,0,.65);
+}
+
+#brand{
+    font-size:40px;
+    font-weight:700;
+    letter-spacing:8px;
+    margin-bottom:22px;
+}
+
+#subtitle{
+    font-size:18px;
+    letter-spacing:5px;
+    color:rgba(255,255,255,.38);
+    margin-bottom:55px;
+}
+
+.control{margin-top:48px}
+
+.row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:22px;
+    font-size:24px;
+    letter-spacing:3px;
+    color:rgba(255,255,255,.74);
+}
+
+.value{
+    color:#fff;
+    font-size:27px;
+    font-weight:600;
+}
+
+input[type=range]{
+    width:100%;
+    height:18px;
+    appearance:none;
+    background:rgba(255,255,255,.18);
+    border-radius:30px;
+    outline:none;
+}
+
+input[type=range]::-webkit-slider-thumb{
+    appearance:none;
+    width:42px;
+    height:42px;
+    border-radius:50%;
+    background:#fff;
+    box-shadow:0 0 30px rgba(255,255,255,.55);
+}
+
+input[type=range]::-moz-range-thumb{
+    width:42px;
+    height:42px;
+    border:0;
+    border-radius:50%;
+    background:#fff;
+}
+
+#hint{
+    margin-top:60px;
+    padding-top:35px;
+    border-top:2px solid rgba(255,255,255,.1);
+    font-size:17px;
+    line-height:2;
+    letter-spacing:3px;
+    color:rgba(255,255,255,.43);
+}
+
+#vignette{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:20;
+    background:
+        radial-gradient(
+            ellipse at center,
+            transparent 38%,
+            rgba(0,0,0,.08) 55%,
+            rgba(0,0,0,.34) 78%,
+            rgba(0,0,0,.72) 100%
+        );
+}
+
+#cinematicGlow{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:21;
+    opacity:.28;
+    mix-blend-mode:screen;
+    background:
+        radial-gradient(
+            circle at 50% 50%,
+            rgba(255,150,70,.08),
+            transparent 24%
+        );
+    animation:coreBreath 6s ease-in-out infinite;
+}
+
+@keyframes coreBreath{
+    0%,100%{opacity:.20}
+    50%{opacity:.34}
+}
+
+#grain{
+    position:fixed;
+    inset:-50%;
+    pointer-events:none;
+    z-index:22;
+    opacity:.045;
+    background-image:
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");
+    animation:grainMove .18s steps(2) infinite;
+}
+
+@keyframes grainMove{
+    0%{transform:translate(0,0)}
+    25%{transform:translate(2%,-1%)}
+    50%{transform:translate(-1%,2%)}
+    75%{transform:translate(1%,1%)}
+    100%{transform:translate(-2%,-1%)}
+}
+
+#loading{
+    position:fixed;
+    inset:0;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:#000;
+    color:rgba(255,255,255,.7);
+    letter-spacing:7px;
+    z-index:1000;
+    transition:opacity 1s ease;
+}
+
+#loading.hidden{
+    opacity:0;
+    pointer-events:none;
+}
+
+@media(max-width:1200px){
+    #ui{
+        width:calc(100vw - 60px);
+        left:30px;
+        padding:45px;
+    }
+}
+
+@media(max-width:700px){
+    #ui{
+        width:calc(100vw - 30px);
+        left:15px;
+        top:15px;
+        padding:30px;
+    }
+
+    #brand{
+        font-size:23px;
+        letter-spacing:4px;
+    }
+
+    #subtitle{
+        font-size:11px;
+        margin-bottom:30px;
+    }
+
+    .control{margin-top:30px}
+
+    .row{font-size:15px}
+
+    .value{font-size:18px}
+
+    input[type=range]{height:12px}
+
+    input[type=range]::-webkit-slider-thumb{
+        width:28px;
+        height:28px;
+    }
+
+    #hint{
+        font-size:11px;
+        margin-top:35px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div id="loading">INITIALIZING GALAXY</div>
+
+<div id="ui">
+
+    <div id="brand">CODEMORPH / GALAXY</div>
+
+    <div id="subtitle">
+        PROCEDURAL COSMIC SYSTEM
+    </div>
+
+    <div class="control">
+        <div class="row">
+            <span>GALAXY SIZE</span>
+            <span class="value" id="sizeValue">100</span>
+        </div>
+        <input id="size" type="range" min="70" max="150" value="100">
+    </div>
+
+    <div class="control">
+        <div class="row">
+            <span>SPIRAL ARMS</span>
+            <span class="value" id="armsValue">4</span>
+        </div>
+        <input id="arms" type="range" min="2" max="7" value="4">
+    </div>
+
+    <div class="control">
+        <div class="row">
+            <span>STAR DENSITY</span>
+            <span class="value" id="densityValue">100</span>
+        </div>
+        <input id="density" type="range" min="40" max="160" value="100">
+    </div>
+
+    <div id="hint">
+        DRAG — ORBIT VIEW<br>
+        SCROLL — CINEMATIC ZOOM
+    </div>
+
+</div>
+
+<div id="vignette"></div>
+<div id="cinematicGlow"></div>
+<div id="grain"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+
+/* =====================================================
+   CODEMORPH GALAXY
+   FINAL CINEMATIC POLISH
+===================================================== */
+
+let scene,camera,renderer;
+let galaxyGroup;
+
+let starField;
+let brightStars;
+let starGlows;
+let dustField;
+let dustCloudField;
+let nebulaField;
+let haloField;
+let coreField;
+let coreGlow;
+let innerGlow;
+let coreRing;
+let starClusters;
+let clusterStars;
+let blackHole;
+
+let galaxySize=100;
+let spiralArms=4;
+let starDensity=100;
+
+let cameraDistance=230;
+let targetCameraDistance=230;
+
+let orbitYaw=0;
+let orbitPitch=0;
+let targetYaw=0;
+let targetPitch=0;
+
+let isDragging=false;
+let previousMouseX=0;
+let previousMouseY=0;
+
+let parallaxX=0;
+let parallaxY=0;
+let targetParallaxX=0;
+let targetParallaxY=0;
+
+const clock=new THREE.Clock();
+
+/* =====================================================
+   TEXTURES
+===================================================== */
+
+function radialTexture(size,stops){
+
+    const c=document.createElement("canvas");
+    c.width=c.height=size;
+
+    const ctx=c.getContext("2d");
+
+    const g=ctx.createRadialGradient(
+        size/2,size/2,0,
+        size/2,size/2,size/2
+    );
+
+    stops.forEach(s=>{
+        g.addColorStop(s[0],s[1]);
+    });
+
+    ctx.fillStyle=g;
+    ctx.fillRect(0,0,size,size);
+
+    return new THREE.CanvasTexture(c);
+}
+
+const starTexture=radialTexture(64,[
+    [0,"rgba(255,255,255,1)"],
+    [.12,"rgba(255,255,255,.95)"],
+    [.35,"rgba(255,255,255,.35)"],
+    [1,"rgba(255,255,255,0)"]
+]);
+
+const glowTexture=radialTexture(128,[
+    [0,"rgba(255,255,255,1)"],
+    [.08,"rgba(255,255,255,.9)"],
+    [.25,"rgba(255,255,255,.28)"],
+    [.55,"rgba(130,170,255,.06)"],
+    [1,"rgba(0,0,0,0)"]
+]);
+
+const coreTexture=radialTexture(512,[
+    [0,"rgba(255,255,255,1)"],
+    [.06,"rgba(255,240,200,.98)"],
+    [.15,"rgba(255,190,105,.72)"],
+    [.32,"rgba(255,125,50,.18)"],
+    [.58,"rgba(160,80,60,.04)"],
+    [1,"rgba(0,0,0,0)"]
+]);
+
+/* =====================================================
+   RANDOM
+===================================================== */
+
+function gaussian(){
+
+    let u=0,v=0;
+
+    while(!u)u=Math.random();
+    while(!v)v=Math.random();
+
+    return Math.sqrt(-2*Math.log(u))*
+           Math.cos(2*Math.PI*v);
+}
+
+function starColor(){
+
+    const c=new THREE.Color();
+    const r=Math.random();
+
+    if(r<.30){
+        c.setRGB(
+            1,
+            .62+Math.random()*.2,
+            .3+Math.random()*.2
+        );
+    }
+    else if(r<.72){
+        c.setRGB(
+            .86+Math.random()*.14,
+            .88+Math.random()*.12,
+            .94+Math.random()*.06
+        );
+    }
+    else{
+        c.setRGB(
+            .58+Math.random()*.2,
+            .76+Math.random()*.18,
+            1
+        );
+    }
+
+    return c;
+}
+
+function starMaterial(size,opacity=1){
+
+    return new THREE.PointsMaterial({
+        size,
+        map:starTexture,
+        transparent:true,
+        opacity,
+        depthWrite:false,
+        blending:THREE.AdditiveBlending,
+        vertexColors:true
+    });
+}
+
+/* =====================================================
+   GALAXY CREATION
+===================================================== */
+
+function clearGalaxy(){
+
+    if(!galaxyGroup)return;
+
+    scene.remove(galaxyGroup);
+
+    galaxyGroup.traverse(o=>{
+        if(o.geometry)o.geometry.dispose();
+
+        if(o.material){
+            if(o.material.map)o.material.map.dispose();
+            o.material.dispose();
+        }
+    });
+}
+
+function createGalaxy(){
+
+    clearGalaxy();
+
+    galaxyGroup=new THREE.Group();
+    scene.add(galaxyGroup);
+
+    createMainStars();
+    createDust();
+    createDustClouds();
+    createNebula();
+    createHalo();
+    createBrightStars();
+    createStarGlows();
+    createClusters();
+    createClusterStars();
+    createCore();
+    createBackgroundDepth();
+    createForegroundDepth();
+}
+
+/* =====================================================
+   MAIN STARS
+===================================================== */
+
+function createMainStars(){
+
+    const count=Math.floor(55000*starDensity/100);
+
+    const p=new Float32Array(count*3);
+    const c=new Float32Array(count*3);
+
+    for(let i=0;i<count;i++){
+
+        const radius=
+            Math.pow(Math.random(),.58)*galaxySize;
+
+        const n=radius/galaxySize;
+
+        const arm=Math.floor(Math.random()*spiralArms);
+
+        const base=
+            arm/spiralArms*Math.PI*2;
+
+        const spiral=n*Math.PI*(2.9+n*1.9);
+
+        const scatter=
+            gaussian()*(.055+n*.22);
+
+        const angle=
+            base+spiral+scatter;
+
+        const r=
+            radius+
+            gaussian()*galaxySize*.018*(.3+n);
+
+        p[i*3]=Math.cos(angle)*r;
+        p[i*3+1]=gaussian()*galaxySize*(.018+n*.07);
+        p[i*3+2]=Math.sin(angle)*r;
+
+        const col=starColor();
+
+        const b=.38+Math.pow(Math.random(),2)*.9;
+
+        c[i*3]=col.r*b;
+        c[i*3+1]=col.g*b;
+        c[i*3+2]=col.b*b;
+    }
+
+    const g=new THREE.BufferGeometry();
+
+    g.setAttribute(
+        "position",
+        new THREE.BufferAttribute(p,3)
+    );
+
+    g.setAttribute(
+        "color",
+        new THREE.BufferAttribute(c,3)
+    );
+
+    starField=new THREE.Points(
+        g,
+        starMaterial(.72+galaxySize*.0035)
+    );
+
+    galaxyGroup.add(starField);
+}
+
+/* =====================================================
+   BRIGHT STARS
+===================================================== */
+
+function createBrightStars(){
+
+    const count=Math.floor(850*starDensity/100);
+
+    const p=new Float32Array(count*3);
+    const c=new Float32Array(count*3);
+
+    for(let i=0;i<count;i++){
+
+        const radius=
+            (.18+Math.pow(Math.random(),.55)*.82)*
+            galaxySize;
+
+        const n=radius/galaxySize;
+
+        const arm=Math.floor(Math.random()*spiralArms);
+
+        const angle=
+            arm/spiralArms*Math.PI*2+
+            n*Math.PI*3.7+
+            gaussian()*(.08+n*.2);
+
+        p[i*3]=Math.cos(angle)*radius;
+        p[i*3+1]=gaussian()*galaxySize*.045;
+        p[i*3+2]=Math.sin(angle)*radius;
+
+        const col=starColor();
+        const b=1.4+Math.random()*1.5;
+
+        c[i*3]=col.r*b;
+        c[i*3+1]=col.g*b;
+        c[i*3+2]=col.b*b;
+    }
+
+    const g=new THREE.BufferGeometry();
+
+    g.setAttribute(
+        "position",
+        new THREE.BufferAttribute(p,3)
+    );
+
+    g.setAttribute(
+        "color",
+        new THREE.BufferAttribute(c,3)
+    );
+
+    brightStars=new THREE.Points(
+        g,
+        starMaterial(1.7+galaxySize*.005,.95)
+    );
+
+    galaxyGroup.add(brightStars);
+}
+
+/* =====================================================
+   STAR GLOW
+===================================================== */
+
+function createStarGlows(){
+
+    const count=Math.floor(260*starDensity/100);
+
+    const p=new Float32Array(count*3);
+    const c=new Float32Array(count*3);
+
+    for(let i=0;i<count;i++){
+
+        const radius=
+            (.16+Math.pow(Math.random(),.6)*.84)*
+            galaxySize;
+
+        const n=radius/galaxySize;
+
+        const arm=Math.floor(Math.random()*spiralArms);
+
+        const angle=
+            arm/spiralArms*Math.PI*2+
+            n*Math.PI*3.5+
+            gaussian()*(.08+n*.15);
+
+        p[i*3]=Math.cos(angle)*radius;
+        p[i*3+1]=gaussian()*galaxySize*.04;
+        p[i*3+2]=Math.sin(angle)*radius;
+
+        const col=starColor();
+
+        c[i*3]=col.r;
+        c[i*3+1]=col.g;
+        c[i*3+2]=col.b;
+    }
+
+    const g=new THREE.BufferGeometry();
+
+    g.setAttribute(
+        "position",
+        new THREE.BufferAttribute(p,3)
+    );
+
+    g.setAttribute(
+        "color",
+        new THREE.BufferAttribute(c,3)
+    );
+
+    starGlows=new THREE.Points(
+        g,
+        new THREE.PointsMaterial({
+            size:galaxySize*.075,
+            map:glowTexture,
+            transparent:true,
+            opacity:.17,
+            depthWrite:false,
+            blending:THREE.AdditiveBlending,
+            vertexColors:true
+        })
+    );
+
+    galaxyGroup.add(starGlows);
+}
+
+/* =====================================================
+   DUST
+===================================================== */
+
+function createDust(){
+
+    const count=Math.floor(18000*starDensity/100);
+
+    const p=new Float32Array(count*3);
+    const c=new Float32Array(count*3);
+
+    for(let i=0;i<count;i++){
+
+        const radius=
+            (.12+Math.pow(Math.random(),.65)*.88)*
+            galaxySize;
+
+        const n=radius/galaxySize;
+
+        const arm=Math.floor(Math.random()*spiralArms);
+
+        const angle=
+            arm/spiralArms*Math.PI*2+
+            n*Math.PI*3.5+
+            .18+
+            gaussian()*.12;
+
+        const width=
+            galaxySize*(.012+n*.035);
+
+        p[i*3]=
+            Math.cos(angle)*radius+
+            gaussian()*width;
+
+        p[i*3+1]=
+            gaussian()*galaxySize*(.012+n*.025);
+
+        p[i*3+2]=
+            Math.sin(angle)*radius+
+            gaussian()*width;
+
+        const b=.45+Math.random()*.55;
+
+        c[i*3]=.025*b;
+        c[i*3+1]=.018*b;
+        c[i*3+2]=.05*b;
+    }
+
+    const g=new THREE.BufferGeometry();
+
+    g.setAttribute(
+        "position",
+        new THREE.BufferAttribute(p,3)
+    );
+
+    g.setAttribute(
+        "color",
+        new THREE.BufferAttribute(c,3)
+    );
+
+    dustField=new THREE.Points(
+        g,
+        new THREE.PointsMaterial({
+            size:galaxySize*.009,
+            transparent:true,
+            opacity:.55,
+            depthWrite:false,
+            vertexColors:true
+        })
+    );
+
+    galaxyGroup.add(dustField);
+}
+
+/* =====================================================
+   DUST CLOUDS
+===================================================== */
+
+function createDustClouds(){
+
+    const count=4200;
+
+    const p=new Float32Array(count*3);
+    const c=new Float32Array(count*3);
+
+    for(let i=0;i<count;i++){
+
+        const radius=
+            (.20+Math.pow(Math.random(),.58)*.80)*
+            galaxySize;
+
+        const n=radius/galaxySize;
+
+        const arm=Math.floor(Math.random()*spiralArms);
+
+        const angle=
+            arm/spiralArms*Math.PI*2+
+            n*Math.PI*3.4+
+            gaussian()*(.13+n*.24);
+
+        const r=
+            radius+
+            gaussian()*galaxySize*.035;
+
+        p[i*3]=Math.cos(angle)*r;
+        p[i*3+1]=gaussian()*galaxySize*.025;
+        p[i*3+2]=Math.sin(angle)*r;
+
+        const b=.25+Math.random()*.5;
+
+        c[i*3]=.08*b;
+        c[i*3+1]=.055*b;
+        c[i*3+2]=.12*b;
+    }
+
+    const g=new THREE.BufferGeometry();
+
+    g.setAttribute(
+        "position",
+        new THREE.BufferAttribute(p,3)
+    );
+
+    g.setAttribute(
+        "color",
+        new THREE.BufferAttribute(c,3)
+    );
+
+    dustCloudField=new THREE.Points(
+        g,
+        new THREE.PointsMaterial({
+            size:galaxySize*.035,
+            transparent:true,
+            opacity:.11,
+            depthWrite:false,
+            blending:THREE.AdditiveBlending,
+            vertexColors:true
+        })
+    );
+
+    galaxyGroup.add(dustCloudField);
+}
+
+/* =====================================================
+   NEBULA
+===================================================== */
+
+function createNebula(){
+
+    const count=2400;
+
+    const p=new Float32Array(count*3);
+    const c=new Float32Array(count*3);
+
+    for(let i=0;i<count;i++){
+
+        const radius=
+            (.18+Math.random()*.82)*
+            galaxySize;
+
+        const n=radius/galaxySize;
+
+        const arm=Math.floor(Math.random()*spiralArms);
+
+        const angle=
+            arm/spiralArms*Math.PI*2+
+            n*Math.PI*3.5+
+            gaussian()*(.10+n*.15);
+
+        p[i*3]=Math.cos(angle)*radius;
+        p[i*3+1]=gaussian()*galaxySize*.035;
+        p[i*3+2]=Math.sin(angle)*radius;
+
+        const type=Math.random();
+
+        let r,g,b;
+
+        if(type<.45){
+            r=.16;g=.19;b=.46;
+        }else if(type<.78){
+            r=.30;g=.12;b=.42;
+        }else{
+            r=.42;g=.16;b=.18;
+        }
+
+        const brightness=.18+Math.random()*.45;
+
+        c[i*3]=r*brightness;
+        c[i*3+1]=g*brightness;
+        c[i*3+2]=b*brightness;
+    }
+
+    const geo=new THREE.BufferGeometry();
+
+    geo.setAttribute(
+        "position",
+        new THREE.BufferAttribute(p,3)
+    );
+
+    geo.setAttribute(
+        "color",
+        new THREE.BufferAttribute(c,3)
+    );
+
+    nebulaField=new THREE.Points(
+        geo,
+        new THREE.PointsMaterial({
+            size:galaxySize*.022,
+            transparent:true,
+            opacity:.095,
+            depthWrite:false,
+            blending:THREE.AdditiveBlending,
+            vertexColors:true
+        })
+    );
+
+    galaxyGroup.add(nebulaField);
+}
+
+/* =====================================================
+   HALO
+===================================================== */
+
+function createHalo(){
+
+    const count=8000;
+
+    const p=new Float32Array(count*3);
+    const c=new Float32Array(count*3);
+
+    for(let i=0;i<count;i++){
+
+        const radius=
+            galaxySize*
+            (1.05+Math.pow(Math.random(),.35)*.9);
+
+        const theta=Math.random()*Math.PI*2;
+        const phi=Math.acos(2*Math.random()-1);
+
+        p[i*3]=
+            radius*Math.sin(phi)*Math.cos(theta);
+
+        p[i*3+1]=
+            radius*Math.cos(phi)*.38;
+
+        p[i*3+2]=
+            radius*Math.sin(phi)*Math.sin(theta);
+
+        const b=.18+Math.random()*.4;
+
+        c[i*3]=.16*b;
+        c[i*3+1]=.18*b;
+        c[i*3+2]=.28*b;
+    }
+
+    const geo=new THREE.BufferGeometry();
+
+    geo.setAttribute(
+        "position",
+        new THREE.BufferAttribute(p,3)
+    );
+
+    geo.setAttribute(
+        "color",
+        new THREE.BufferAttribute(c,3)
+    );
+
+    haloField=new THREE.Points(
+        geo,
+        starMaterial(.45,.5)
+    );
+
+    galaxyGroup.add(haloField);
+}
+
+/* =====================================================
+   CLUSTERS
+===================================================== */
+
+function createClusters(){
+
+    starClusters=new THREE.Group();
+
+    for(let i=0;i<28;i++){
+
+        const radius=
+            (.22+Math.pow(Math.random(),.62)*.70)*
+            galaxySize;
+
+        const arm=Math.floor(Math.random()*spiralArms);
+        const n=radius/galaxySize;
+
+        const angle=
+            arm/spiralArms*Math.PI*2+
+            n*Math.PI*3.5+
+            gaussian()*.18;
+
+        const cluster=new THREE.Object3D();
+
+        cluster.position.set(
+            Math.cos(angle)*radius,
+            gaussian()*galaxySize*.025,
+            Math.sin(angle)*radius
+        );
+
+        cluster.userData.radius=
+            galaxySize*(.035+Math.random()*.075);
+
+        cluster.userData.count=
+            25+Math.floor(Math.random()*65);
+
+        starClusters.add(cluster);
+    }
+
+    galaxyGroup.add(starClusters);
+}
+
+function createClusterStars(){
+
+    let total=0;
+
+    starClusters.children.forEach(
+        c=>total+=c.userData.count
+    );
+
+    const p=new Float32Array(total*3);
+    const c=new Float32Array(total*3);
+
+    let index=0;
+
+    starClusters.children.forEach(cluster=>{
+
+        for(let j=0;j<cluster.userData.count;j++){
+
+            const r=
+                Math.pow(Math.random(),1.7)*
+                cluster.userData.radius;
+
+            const a=Math.random()*Math.PI*2;
+
+            p[index*3]=
+                cluster.position.x+
+                Math.cos(a)*r;
+
+            p[index*3+1]=
+                cluster.position.y+
+                gaussian()*cluster.userData.radius*.35;
+
+            p[index*3+2]=
+                cluster.position.z+
+                Math.sin(a)*r;
+
+            const col=starColor();
+            const b=.65+Math.random()*1.25;
+
+            c[index*3]=col.r*b;
+            c[index*3+1]=col.g*b;
+            c[index*3+2]=col.b*b;
+
+            index++;
+        }
+    });
+
+    const geo=new THREE.BufferGeometry();
+
+    geo.setAttribute(
+        "position",
+        new THREE.BufferAttribute(p,3)
+    );
+
+    geo.setAttribute(
+        "color",
+        new THREE.BufferAttribute(c,3)
+    );
+
+    clusterStars=new THREE.Points(
+        geo,
+        starMaterial(1.15,.9)
+    );
+
+    galaxyGroup.add(clusterStars);
+}
+
+/* =====================================================
+   CORE
+===================================================== */
+
+function createCore(){
+
+    const count=Math.floor(15000*starDensity/100);
+
+    const p=new Float32Array(count*3);
+    const c=new Float32Array(count*3);
+
+    for(let i=0;i<count;i++){
+
+        const radius=
+            Math.pow(Math.random(),3.25)*
+            galaxySize*.34;
+
+        const a=Math.random()*Math.PI*2;
+
+        p[i*3]=Math.cos(a)*radius;
+        p[i*3+1]=
+            gaussian()*
+            galaxySize*(.008+radius/galaxySize*.025);
+        p[i*3+2]=Math.sin(a)*radius;
+
+        const warm=Math.random();
+
+        let r,g,b;
+
+        if(warm<.72){
+            r=1;
+            g=.65+Math.random()*.30;
+            b=.28+Math.random()*.35;
+        }else{
+            r=.82+Math.random()*.18;
+            g=.85+Math.random()*.15;
+            b=.88+Math.random()*.12;
+        }
+
+        const brightness=
+            .35+Math.pow(Math.random(),1.7)*1.5;
+
+        c[i*3]=r*brightness;
+        c[i*3+1]=g*brightness;
+        c[i*3+2]=b*brightness;
+    }
+
+    const geo=new THREE.BufferGeometry();
+
+    geo.setAttribute(
+        "position",
+        new THREE.BufferAttribute(p,3)
+    );
+
+    geo.setAttribute(
+        "color",
+        new THREE.BufferAttribute(c,3)
+    );
+
+    coreField=new THREE.Points(
+        geo,
+        starMaterial(1.05,.92)
+    );
+
+    galaxyGroup.add(coreField);
+
+    blackHole=new THREE.Mesh(
+        new THREE.SphereGeometry(
+            galaxySize*.035,40,40
+        ),
+        new THREE.MeshBasicMaterial({
+            color:0x000000
+        })
+    );
+
+    galaxyGroup.add(blackHole);
+
+    coreGlow=new THREE.Sprite(
+        new THREE.SpriteMaterial({
+            map:coreTexture,
+            transparent:true,
+            opacity:.86,
+            depthWrite:false,
+            blending:THREE.AdditiveBlending
+        })
+    );
+
+    coreGlow.scale.set(
+        galaxySize*.62,
+        galaxySize*.62,
+        1
+    );
+
+    galaxyGroup.add(coreGlow);
+
+    innerGlow=new THREE.Sprite(
+        new THREE.SpriteMaterial({
+            map:glowTexture,
+            transparent:true,
+            opacity:.72,
+            depthWrite:false,
+            blending:THREE.AdditiveBlending
+        })
+    );
+
+    innerGlow.scale.set(
+        galaxySize*.22,
+        galaxySize*.22,
+        1
+    );
+
+    galaxyGroup.add(innerGlow);
+
+    coreRing=new THREE.Mesh(
+        new THREE.RingGeometry(
+            galaxySize*.055,
+            galaxySize*.095,
+            96
+        ),
+        new THREE.MeshBasicMaterial({
+            color:0xffd39a,
+            transparent:true,
+            opacity:.18,
+            side:THREE.DoubleSide,
+            blending:THREE.AdditiveBlending,
+            depthWrite:false
+        })
+    );
+
+    coreRing.rotation.x=Math.PI/2;
+
+    galaxyGroup.add(coreRing);
+}
+
+/* =====================================================
+   DEPTH
+===================================================== */
+
+function createBackgroundDepth(){
+
+    const count=Math.floor(10000*starDensity/100);
+
+    const p=new Float32Array(count*3);
+    const c=new Float32Array(count*3);
+
+    for(let i=0;i<count;i++){
+
+        const radius=
+            galaxySize*(2+Math.random()*1.7);
+
+        const theta=Math.random()*Math.PI*2;
+        const phi=Math.acos(2*Math.random()-1);
+
+        p[i*3]=Math.sin(phi)*Math.cos(theta)*radius;
+        p[i*3+1]=Math.cos(phi)*radius;
+        p[i*3+2]=Math.sin(phi)*Math.sin(theta)*radius;
+
+        const b=.20+Math.random()*.5;
+
+        c[i*3]=b;
+        c[i*3+1]=b;
+        c[i*3+2]=b*(.9+Math.random()*.1);
+    }
+
+    const geo=new THREE.BufferGeometry();
+
+    geo.setAttribute(
+        "position",
+        new THREE.BufferAttribute(p,3)
+    );
+
+    geo.setAttribute(
+        "color",
+        new THREE.BufferAttribute(c,3)
+    );
+
+    const bg=new THREE.Points(
+        geo,
+        starMaterial(.48,.45)
+    );
+
+    bg.userData.depthFactor=.08;
+
+    galaxyGroup.add(bg);
+}
+
+function createForegroundDepth(){
+
+    const count=Math.floor(550*starDensity/100);
+
+    const p=new Float32Array(count*3);
+    const c=new Float32Array(count*3);
+
+    for(let i=0;i<count;i++){
+
+        const radius=
+            galaxySize*(.65+Math.random()*1.35);
+
+        const theta=Math.random()*Math.PI*2;
+        const phi=Math.acos(2*Math.random()-1);
+
+        p[i*3]=Math.sin(phi)*Math.cos(theta)*radius;
+        p[i*3+1]=Math.cos(phi)*radius;
+        p[i*3+2]=Math.sin(phi)*Math.sin(theta)*radius;
+
+        const col=starColor();
+        const b=.45+Math.random()*.9;
+
+        c[i*3]=col.r*b;
+        c[i*3+1]=col.g*b;
+        c[i*3+2]=col.b*b;
+    }
+
+    const geo=new THREE.BufferGeometry();
+
+    geo.setAttribute(
+        "position",
+        new THREE.BufferAttribute(p,3)
+    );
+
+    geo.setAttribute(
+        "color",
+        new THREE.BufferAttribute(c,3)
+    );
+
+    const fg=new THREE.Points(
+        geo,
+        starMaterial(1,.9)
+    );
+
+    fg.userData.depthFactor=1.75;
+
+    galaxyGroup.add(fg);
+}
+
+/* =====================================================
+   INIT
+===================================================== */
+
+function init(){
+
+    scene=new THREE.Scene();
+
+    scene.background=new THREE.Color(0x000000);
+
+    camera=new THREE.PerspectiveCamera(
+        45,
+        innerWidth/innerHeight,
+        .1,
+        3000
+    );
+
+    renderer=new THREE.WebGLRenderer({
+        antialias:true,
+        powerPreference:"high-performance"
+    });
+
+    renderer.setPixelRatio(
+        Math.min(devicePixelRatio,2)
+    );
+
+    renderer.setSize(
+        innerWidth,
+        innerHeight
+    );
+
+    renderer.outputEncoding=
+        THREE.sRGBEncoding;
+
+    document.body.appendChild(
+        renderer.domElement
+    );
+
+    createGalaxy();
+
+    setupControls();
+
+    addEventListener(
+        "resize",
+        resize
+    );
+
+    animate();
+
+    setTimeout(()=>{
+        document
+            .getElementById("loading")
+            .classList.add("hidden");
+    },900);
+}
+
+/* =====================================================
+   CONTROLS
+===================================================== */
+
+function setupControls(){
+
+    const canvas=renderer.domElement;
+
+    canvas.addEventListener(
+        "pointerdown",
+        e=>{
+            isDragging=true;
+
+            previousMouseX=e.clientX;
+            previousMouseY=e.clientY;
+
+            canvas.setPointerCapture(e.pointerId);
+            canvas.style.cursor="grabbing";
+        }
+    );
+
+    canvas.addEventListener(
+        "pointermove",
+        e=>{
+
+            targetParallaxX=
+                e.clientX/innerWidth-.5;
+
+            targetParallaxY=
+                e.clientY/innerHeight-.5;
+
+            if(!isDragging)return;
+
+            const dx=
+                e.clientX-previousMouseX;
+
+            const dy=
+                e.clientY-previousMouseY;
+
+            previousMouseX=e.clientX;
+            previousMouseY=e.clientY;
+
+            targetYaw-=dx*.006;
+            targetPitch-=dy*.006;
+
+            targetPitch=
+                THREE.MathUtils.clamp(
+                    targetPitch,
+                    -.95,
+                    .95
+                );
+        }
+    );
+
+    canvas.addEventListener(
+        "pointerup",
+        e=>{
+            isDragging=false;
+
+            try{
+                canvas.releasePointerCapture(
+                    e.pointerId
+                );
+            }catch(_){}
+
+            canvas.style.cursor="grab";
+        }
+    );
+
+    canvas.addEventListener(
+        "pointercancel",
+        ()=>{
+            isDragging=false;
+            canvas.style.cursor="grab";
+        }
+    );
+
+    canvas.addEventListener(
+        "wheel",
+        e=>{
+
+            e.preventDefault();
+
+            targetCameraDistance+=
+                e.deltaY*.12;
+
+            targetCameraDistance=
+                THREE.MathUtils.clamp(
+                    targetCameraDistance,
+                    galaxySize*1.05,
+                    galaxySize*4.5
+                );
+
+        },
+        {passive:false}
+    );
+}
+
+/* =====================================================
+   CAMERA
+===================================================== */
+
+function updateCamera(delta,t){
+
+    if(!isDragging){
+        targetYaw+=delta*.0008;
+    }
+
+    const driftY=
+        Math.sin(t*.23)*.025;
+
+    const driftX=
+        Math.sin(t*.17)*.018;
+
+    const dolly=
+        Math.sin(t*.115)*
+        galaxySize*.055;
+
+    orbitYaw+=
+        (targetYaw-orbitYaw)*.075;
+
+    orbitPitch+=
+        (targetPitch-orbitPitch)*.075;
+
+    cameraDistance+=
+        (
+            targetCameraDistance+
+            dolly-
+            cameraDistance
+        )*.035;
+
+    const horizontal=
+        Math.cos(orbitPitch)*
+        cameraDistance;
+
+    camera.position.x=
+        Math.sin(orbitYaw)*
+        horizontal+
+        driftX*galaxySize;
+
+    camera.position.z=
+        Math.cos(orbitYaw)*
+        horizontal;
+
+    camera.position.y=
+        Math.sin(orbitPitch)*
+        cameraDistance+
+        driftY*galaxySize;
+
+    const focusX=
+        Math.sin(t*.19)*
+        galaxySize*.008;
+
+    const focusY=
+        Math.sin(t*.27)*
+        galaxySize*.006;
+
+    camera.lookAt(
+        focusX,
+        focusY,
+        0
+    );
+
+    const fov=
+        43+
+        Math.sin(t*.12)*1.25;
+
+    camera.fov+=(fov-camera.fov)*.025;
+
+    camera.updateProjectionMatrix();
+}
+
+/* =====================================================
+   PARALLAX
+===================================================== */
+
+function updateParallax(){
+
+    parallaxX+=
+        (targetParallaxX-parallaxX)*.035;
+
+    parallaxY+=
+        (targetParallaxY-parallaxY)*.035;
+
+    galaxyGroup.children.forEach(o=>{
+
+        if(!o.userData.depthFactor)return;
+
+        const d=o.userData.depthFactor;
+
+        const x=
+            parallaxX*d*galaxySize*.008;
+
+        const y=
+            -parallaxY*d*galaxySize*.006;
+
+        o.position.x+=(x-o.position.x)*.025;
+        o.position.y+=(y-o.position.y)*.025;
+    });
+}
+
+/* =====================================================
+   CINEMATIC MOTION
+===================================================== */
+
+function updateMotion(delta,t){
+
+    galaxyGroup.rotation.y+=delta*.0042;
+
+    galaxyGroup.rotation.x=
+        Math.sin(t*.08)*.002;
+
+    if(starField)
+        starField.rotation.y+=delta*.0013;
+
+    if(brightStars)
+        brightStars.rotation.y+=delta*.0024;
+
+    if(starGlows)
+        starGlows.rotation.y+=delta*.0022;
+
+    if(dustField)
+        dustField.rotation.y+=delta*.0032;
+
+    if(dustCloudField)
+        dustCloudField.rotation.y+=delta*.0021;
+
+    if(nebulaField)
+        nebulaField.rotation.y+=delta*.0025;
+
+    if(haloField)
+        haloField.rotation.y+=delta*.00055;
+
+    if(coreField)
+        coreField.rotation.y+=delta*.0015;
+
+    if(starClusters)
+        starClusters.rotation.y+=delta*.0025;
+
+    /* ORGANIC DUST MOTION */
+
+    if(dustField){
+
+        const s=
+            1+
+            Math.sin(t*.21)*.002;
+
+        dustField.scale.set(
+            s,
+            s,
+            s
+        );
+    }
+
+    /* MICRO TWINKLE */
+
+    if(brightStars){
+
+        brightStars.material.opacity=
+            .86+
+            Math.sin(t*1.7)*.07+
+            Math.sin(t*.73)*.035;
+    }
+
+    if(starGlows){
+
+        starGlows.material.opacity=
+            .145+
+            Math.sin(t*1.15)*.025;
+    }
+}
+
+/* =====================================================
+   CORE POLISH
+===================================================== */
+
+function updateCore(t){
+
+    const pulse=
+        1+
+        Math.sin(t*.72)*.018;
+
+    if(coreGlow){
+
+        coreGlow.scale.set(
+            galaxySize*.62*pulse,
+            galaxySize*.62*pulse,
+            1
+        );
+
+        coreGlow.material.opacity=
+            .80+
+            Math.sin(t*.72)*.045;
+    }
+
+    if(innerGlow){
+
+        const innerPulse=
+            1+
+            Math.sin(t*1.1)*.025;
+
+        innerGlow.scale.set(
+            galaxySize*.22*innerPulse,
+            galaxySize*.22*innerPulse,
+            1
+        );
+
+        innerGlow.material.opacity=
+            .67+
+            Math.sin(t*1.1)*.05;
+    }
+
+    if(coreRing){
+
+        coreRing.rotation.z+=.0006;
+
+        coreRing.material.opacity=
+            .14+
+            Math.sin(t*.85)*.035;
+    }
+}
+
+/* =====================================================
+   RENDER
+===================================================== */
+
+function animate(){
+
+    requestAnimationFrame(animate);
+
+    const delta=clock.getDelta();
+    const t=clock.elapsedTime;
+
+    updateCamera(delta,t);
+    updateParallax();
+    updateMotion(delta,t);
+    updateCore(t);
+
+    const scale=
+        1+
+        Math.sin(t*.45)*.0025;
+
+    galaxyGroup.scale.set(
+        scale,
+        scale,
+        scale
+    );
+
+    renderer.render(
+        scene,
+        camera
+    );
+}
+
+/* =====================================================
+   RESIZE
+===================================================== */
+
+function resize(){
+
+    camera.aspect=
+        innerWidth/innerHeight;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(
+        innerWidth,
+        innerHeight
+    );
+}
+
+/* =====================================================
+   PARAMETERS
+===================================================== */
+
+size.addEventListener("input",()=>{
+
+    galaxySize=Number(size.value);
+
+    sizeValue.textContent=galaxySize;
+
+    createGalaxy();
+
+    targetCameraDistance=
+        THREE.MathUtils.clamp(
+            targetCameraDistance,
+            galaxySize*1.05,
+            galaxySize*4.5
+        );
+});
+
+arms.addEventListener("input",()=>{
+
+    spiralArms=Number(arms.value);
+
+    armsValue.textContent=spiralArms;
+
+    createGalaxy();
+});
+
+density.addEventListener("input",()=>{
+
+    starDensity=Number(density.value);
+
+    densityValue.textContent=starDensity;
+
+    createGalaxy();
+});
+
+/* =====================================================
+   START
+===================================================== */
+
+init();
+
+</script>
+
+</body>
+</html>
